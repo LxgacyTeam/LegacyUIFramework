@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -11,8 +11,16 @@ namespace BigCityLegacy.UI
     public static class LegacyUI
     {
         private static LegacyUITheme theme;
+        /// <summary>Effective element state, including any disabled parent group.</summary>
+        public static bool IsDisabled { get { return !GUI.enabled; } }
+        public static LegacyUIDisabledScope DisabledScope(bool disabled = true)
+        { return new LegacyUIDisabledScope(disabled); }
+
         private static readonly LegacyUIScaleSettings globalScaleSettings = new LegacyUIScaleSettings();
         internal static float ActiveScale = 1f;
+        internal static Vector2 GuiScreenOrigin;
+        internal static Vector2 ScrollClipOffset;
+        internal static int ScrollClipDepth;
         private static readonly LegacyUIAnimationSettings animationSettings = new LegacyUIAnimationSettings();
         internal static LegacyUIAnimationSettings ActiveAnimations;
         internal static int AnimationOwner;
@@ -319,10 +327,19 @@ namespace BigCityLegacy.UI
             }
         }
 
+        /// <summary>Custom label style with normal content tracking and disabled rendering.</summary>
+        public static void StyledLabel(Rect rect, string text, GUIStyle style)
+        {
+            RegisterElementRect(rect);
+            using (new LegacyUIDisabledVisualScope(false))
+                GUI.Label(rect, text ?? string.Empty, style ?? Styles.Label);
+        }
+
         public static void Label(Rect rect, string text)
         {
             RegisterElementRect(rect);
-            GUI.Label(rect, text ?? string.Empty, Styles.Label);
+            using (new LegacyUIDisabledVisualScope(false))
+                GUI.Label(rect, text ?? string.Empty, Styles.Label);
         }
 
         public static void Label(Rect rect, string text, LegacyUITheme scopedTheme)
@@ -336,7 +353,8 @@ namespace BigCityLegacy.UI
         public static void Title(Rect rect, string text)
         {
             RegisterElementRect(rect);
-            GUI.Label(rect, text ?? string.Empty, Styles.Title);
+            using (new LegacyUIDisabledVisualScope(false))
+                GUI.Label(rect, text ?? string.Empty, Styles.Title);
         }
 
         public static void Title(Rect rect, string text, LegacyUITheme scopedTheme)
@@ -350,7 +368,8 @@ namespace BigCityLegacy.UI
         public static void MiniHint(Rect rect, string text)
         {
             RegisterElementRect(rect);
-            GUI.Label(rect, text ?? string.Empty, Styles.MiniHint);
+            using (new LegacyUIDisabledVisualScope(false))
+                GUI.Label(rect, text ?? string.Empty, Styles.MiniHint);
         }
 
         public static void MiniHint(Rect rect, string text, LegacyUITheme scopedTheme)
@@ -364,9 +383,12 @@ namespace BigCityLegacy.UI
         public static void HintBox(Rect rect, string text)
         {
             RegisterElementRect(rect);
-            GUI.Box(rect, string.Empty, Styles.Hint);
-            GUI.Label(rect, text ?? string.Empty, Styles.Hint);
-            DrawBorder(rect);
+            using (new LegacyUIDisabledVisualScope(false))
+            {
+                GUI.Box(rect, string.Empty, Styles.Hint);
+                GUI.Label(rect, text ?? string.Empty, Styles.Hint);
+                DrawBorder(rect);
+            }
         }
 
         public static void HintBox(Rect rect, string text, LegacyUITheme scopedTheme)
@@ -396,7 +418,8 @@ namespace BigCityLegacy.UI
         public static void Status(Rect rect, string text)
         {
             RegisterElementRect(rect);
-            GUI.Label(rect, text ?? string.Empty, Styles.Status);
+            using (new LegacyUIDisabledVisualScope(false))
+                GUI.Label(rect, text ?? string.Empty, Styles.Status);
         }
 
         public static void Status(Rect rect, string text, LegacyUITheme scopedTheme)
@@ -410,11 +433,12 @@ namespace BigCityLegacy.UI
         public static string TextField(Rect rect, string value)
         {
             RegisterElementRect(rect);
+            using (new LegacyUIDisabledVisualScope(false))
             using (new LegacyUITextInputSkinScope(Palette))
             {
                 string result = GUI.TextField(rect, value ?? string.Empty, Styles.TextField);
                 LegacyUIAnimatedControls.FieldHover(rect);
-                return result;
+                return GUI.enabled ? result : value ?? string.Empty;
             }
         }
 
@@ -429,11 +453,12 @@ namespace BigCityLegacy.UI
         public static string TextArea(Rect rect, string value)
         {
             RegisterElementRect(rect);
+            using (new LegacyUIDisabledVisualScope(false))
             using (new LegacyUITextInputSkinScope(Palette))
             {
                 string result = GUI.TextArea(rect, value ?? string.Empty, Styles.TextArea);
                 LegacyUIAnimatedControls.FieldHover(rect);
-                return result;
+                return GUI.enabled ? result : value ?? string.Empty;
             }
         }
 
@@ -443,6 +468,29 @@ namespace BigCityLegacy.UI
             {
                 return TextArea(rect, value);
             }
+        }
+
+        /// <summary>A styled button with a centered icon, or an icon followed by text.</summary>
+        public static bool IconButton(Rect rect, Texture2D icon, string text = null, bool alignLeft = false)
+        {
+            return IconButton(rect,icon,text,alignLeft,false,null);
+        }
+
+        public static bool IconButton(Rect rect, Texture2D icon, string text, bool alignLeft, bool selected, GUIStyle style)
+        {
+            RegisterElementRect(rect);
+            bool clicked = LegacyUIAnimatedControls.Button(rect, "", style ?? Styles.Button, selected);
+            if (alignLeft && !string.IsNullOrEmpty(text))
+                Label(new Rect(rect.x + 36f, rect.y, Mathf.Max(0f, rect.width - 40f), rect.height), text);
+            if (icon != null && Event.current.type == EventType.Repaint)
+            {
+                float size = Mathf.Min(rect.height - 8f, string.IsNullOrEmpty(text) ? rect.width - 8f : 24f);
+                Rect image = new Rect(alignLeft ? rect.x + 6f : rect.center.x - size * 0.5f,
+                    rect.center.y - size * 0.5f, size, size);
+                using (new LegacyUIDisabledVisualScope(true))
+                    GUI.DrawTexture(image, icon, ScaleMode.ScaleToFit, true);
+            }
+            return clicked;
         }
 
         public static bool Button(Rect rect, string text)

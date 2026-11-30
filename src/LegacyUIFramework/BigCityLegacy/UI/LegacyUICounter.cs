@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using UnityEngine;
 
@@ -34,6 +34,7 @@ namespace BigCityLegacy.UI
         public float MaxValue { get; set; }
         public string NumberFormat { get; set; }
         public bool AllowTyping { get; set; }
+        public bool Enabled { get; set; } = true;
         public LegacyUITheme Theme { get; set; }
 
         public LegacyUICounter(float initialValue, float step = 1f, float min = float.MinValue, float max = float.MaxValue)
@@ -51,6 +52,7 @@ namespace BigCityLegacy.UI
 
         public float Draw(Rect rect)
         {
+            using (LegacyUI.DisabledScope(!Enabled))
             using (LegacyUI.WithTheme(Theme))
             {
                 float buttonWidth = Mathf.Min(rect.height, Mathf.Max(18f, rect.width * 0.25f));
@@ -59,6 +61,13 @@ namespace BigCityLegacy.UI
                 Rect center = new Rect(minus.xMax + 3f, rect.y,
                                        Mathf.Max(0f, rect.width - buttonWidth * 2f - 6f), rect.height);
 
+                if (!GUI.enabled && isEditing)
+                {
+                    // An unavailable field must not apply an unfinished draft on Enter/blur.
+                    isEditing = false;
+                    editText = FormatValue(value);
+                    if (GUI.GetNameOfFocusedControl() == controlName) GUIUtility.keyboardControl = 0;
+                }
                 Event e = Event.current;
                 // Unity does not consistently clear keyboardControl when the user
                 // clicks empty GUI space. Handle blur explicitly before TextField.
@@ -86,7 +95,7 @@ namespace BigCityLegacy.UI
                     string updated = LegacyUI.TextField(center, editText ?? FormatValue(value));
                     bool hasFocus = GUI.GetNameOfFocusedControl() == controlName;
 
-                    if (hasFocus)
+                    if (GUI.enabled && hasFocus)
                     {
                         // Keep exactly what the text editor returns, including
                         // intermediate values such as '-', '1.', or invalid text.

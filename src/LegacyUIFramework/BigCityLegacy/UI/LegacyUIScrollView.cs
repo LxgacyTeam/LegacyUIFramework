@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace BigCityLegacy.UI
@@ -131,6 +131,9 @@ namespace BigCityLegacy.UI
             try
             {
                 activeTracker = currentTracker;
+                Vector2 previousClipOffset = LegacyUI.ScrollClipOffset;
+                Vector2 parentClipOffset = LegacyUI.ScrollClipDepth > 0 ? previousClipOffset :
+                    GUIUtility.GUIToScreenPoint(Vector2.zero) - LegacyUI.GuiScreenOrigin;
                 ScrollPosition = GUI.BeginScrollView(
                     clientRect,
                     ScrollPosition,
@@ -140,6 +143,8 @@ namespace BigCityLegacy.UI
                     GUIStyle.none,
                     GUIStyle.none);
 
+                LegacyUI.ScrollClipDepth++;
+                LegacyUI.ScrollClipOffset = parentClipOffset + clientRect.position - contentRect.position - ScrollPosition;
                 try
                 {
                     if (drawContent != null)
@@ -148,6 +153,8 @@ namespace BigCityLegacy.UI
                 finally
                 {
                     GUI.EndScrollView();
+                    LegacyUI.ScrollClipOffset = previousClipOffset;
+                    LegacyUI.ScrollClipDepth--;
                 }
             }
             finally

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace BigCityLegacy.UI
 {
@@ -8,6 +8,11 @@ namespace BigCityLegacy.UI
     /// </summary>
     public sealed class LegacyUIPalette
     {
+        /// <summary>RGB multiplier for unavailable controls; leaves their opacity unchanged.</summary>
+        public float DisabledBrightness = 0.7f;
+        /// <summary>Opacity multiplier for icons on unavailable buttons.</summary>
+        public float DisabledIconAlpha = 0.5f;
+
         public Color WindowBackground = new Color(0.05f, 0.05f, 0.06f, 0.85f);
         public Color Border = new Color(0.21f, 0.22f, 0.25f, 1f);
         public Color Field = new Color(0.14f, 0.15f, 0.17f, 1f);
@@ -45,6 +50,8 @@ namespace BigCityLegacy.UI
                 return;
             }
 
+            DisabledBrightness = source.DisabledBrightness;
+            DisabledIconAlpha = source.DisabledIconAlpha;
             WindowBackground = source.WindowBackground;
             Border = source.Border;
             Field = source.Field;

@@ -11,6 +11,7 @@ namespace BigCityLegacy.UI
     {
         private readonly Matrix4x4 matrix;
         private readonly float previousScale;
+        private readonly Vector2 previousScreenOrigin;
         private readonly Color color;
         private readonly Color backgroundColor;
         private readonly bool enabled;
@@ -36,6 +37,7 @@ namespace BigCityLegacy.UI
             LegacyUI.ActiveBackdrop = backdrop;
             matrix = GUI.matrix;
             previousScale = LegacyUI.ActiveScale;
+            previousScreenOrigin = LegacyUI.GuiScreenOrigin;
             color = GUI.color;
             backgroundColor = GUI.backgroundColor;
             enabled = GUI.enabled;
@@ -44,6 +46,7 @@ namespace BigCityLegacy.UI
             float scale = (settings ?? LegacyUI.ScaleSettings).ResolveScale();
             LegacyUI.ActiveScale = scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            LegacyUI.GuiScreenOrigin = GUIUtility.GUIToScreenPoint(Vector2.zero);
             GUI.color = Color.white;
             GUI.backgroundColor = Color.white;
             GUI.enabled = true;
@@ -65,6 +68,7 @@ namespace BigCityLegacy.UI
             GUI.color = color;
             GUI.matrix = matrix;
             LegacyUI.ActiveScale = previousScale;
+            LegacyUI.GuiScreenOrigin = previousScreenOrigin;
         }
     }
 }

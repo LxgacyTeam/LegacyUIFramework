@@ -419,7 +419,7 @@ The `LegacyUIScrollView` background uses `Mathf.Clamp01(alpha) * 0.75f`, reducin
 > `LegacyUIScrollView` itself may contain any number of dynamic `LegacyUI` elements. The limitation applies specifically to the **stability of the IMGUI control order for controls placed after dynamically changing content**.
 
 
-### IMGUI scaling
+## IMGUI scaling
 
 Scaling is **enabled by default** for UI drawn inside `LegacyUIGuiScope`. Keep using normal design-pixel `Rect` coordinates, window sizes, `LegacyUILayout` and `LegacyUIScrollView`; the framework applies the scaling transform via `GUI.matrix`. Do **not** multiply rectangle coordinates yourself.
 
@@ -457,7 +457,7 @@ using (LegacyUI.WithScale(1.2f, new Vector2(buttonRect.x, buttonRect.y)))
 
 Keep persistent themes and stateful controls in `Awake`/fields, **not** constructed inside `OnGUI`, to avoid allocations and native texture leaks.
 
-### LegacyUIDropdown
+## LegacyUIDropdown
 
 A stateful dropdown using `LegacyUIScrollView`: `PopupWidth` controls the open popup width (0 = button width), `MaxHeight` caps its height, and excess items scroll vertically. Selection is exposed via `SelectedIndex` and `SelectionChanged`.
 
@@ -484,7 +484,7 @@ using (new LegacyUIGuiScope(-10000, uiScale))
 
 The popup must be drawn in the same root GUI coordinate space as its anchor, **last**, and outside clipped `GUI.BeginGroup`/`GUI.BeginScrollView` areas. For dropdowns inside an existing scrollview you would need to convert the anchor's coordinates to root GUI coordinates. `HandlePopupInput` should run before other interactive controls if they could overlap the popup. Reuse the same dropdown instance across IMGUI events.
 
-### Counter
+## Counter
 
 **Stateless integer stepper:**
 
@@ -705,19 +705,19 @@ The module follows the actual `Cam.me.unityCam` (with a main-camera fallback), c
 
 One quarter-resolution texture is reused by all requesting windows. `Downsample` (1–8), `Iterations` (0–4) and `Radius` (0–8) configure the provider. Window crops follow screen coordinates, scaling and camera viewport, with GUI/texture Y conversion. GPU resources are recreated on resize/camera changes, released when idle or disabled, and disposed with the host. Missing/unsupported shaders, a window outside the scene viewport or an unavailable camera fall back to the regular themed background. `BlurTintAlpha` multiplies the window tint only while a blurred image is available. Rendering of window content remains sharp.
 
-### Drag state and host camera input
+## Drag state and host camera input
 
 `window.isDragging` and `window.IsDragging` are read-only aliases for the same captured header-drag gesture. They become true when the left mouse button captures the header and return false on left release, closing, an ignored input event, disabling `Draggable`, or detecting a release outside the GUI. Releasing another mouse button does not cancel a left-button drag. The flag is independent of the DragAlpha fade; it does not stay true while opacity returns to normal.
 
 `window.IsDragHandleAtScreenPoint(point)` tests the last drawn header in physical screen pixels, using the bottom-left origin of Unity `Input.mousePosition`. It accounts for GUI/window scaling and excludes the close button. This lets a host exclude the initial press from a polling-based camera before OnGUI starts the gesture; use `isDragging` to keep camera input blocked throughout the gesture. Querying these values does not create new windows.
 
-### BCL and the Example plugin
+## BCL and the Example plugin
 
 BCL applies a blurred backdrop and a lighter background tint to About, Server Connection, player profile, updater, VinylPort and its confirmation window. The performance overlay also uses the shared backdrop. PointTool explicitly disables blur. If the capture provider is unavailable, each keeps its regular background.
 
 The Example plugin has a soft dependency on BCL. When present, it discovers BCL's `ILegacyUIBackdrop` component and shares the same capture texture, without referencing the BCL or Blur DLL at compile time. Without BCL it remains a standalone framework example. This optional integration is also safe in the net35 example, where no compatible provider is normally present.
 
-### HintBoxAlt visual options
+## HintBoxAlt visual options
 
 `LegacyUIHintBox` provides persistent Visible/IsRendered/Opacity/Rect/Options state. LegacyUIHintBoxOptions exposes Theme, Animations (null inherits scoped/global settings), Backdrop, BackdropBlur, BlurTintAlpha, BackgroundAlpha, BackgroundColor, ScaleMultiplier, Padding, DrawBorder and InputBlockMode. Default color comes from the theme's HintBackgroundAlt. Blur uses implicit alpha 1; explicit BackgroundAlpha or a custom BackgroundColor alpha overrides it. BlurTintAlpha applies only after a successful backdrop draw. Content stays sharp; real-time fade affects the whole block. GUI color, enabled state, theme and scale are restored.
 
@@ -738,3 +738,51 @@ if (hint.IsRendered) hint.Draw("Text");
 // A callback allows custom content inside the padding:
 hint.Draw("", area => LegacyUI.Label(area, "Custom content"));
 ```
+
+
+## Right click, context menus, tooltips and icons
+
+A right-click scope accepts a rectangle in the current GUI coordinates and either an Action or a context menu. The menu uses a bounded LegacyUIScrollView. Call HandleInput before regular controls and Draw after windows, outside clips. Tooltip zones support a per-zone delay. Keep menu and tooltip instances between OnGUI calls. IconButton centers a Texture2D or aligns it to the left alongside text.
+
+```csharp
+private readonly LegacyUIContextMenu menu = new LegacyUIContextMenu();
+private readonly LegacyUITooltip tooltip = new LegacyUITooltip { Delay = 0.6f };
+
+// In OnGUI, inside LegacyUIGuiScope, before drawing windows.
+menu.HandleInput();
+
+using (new LegacyUIRightClickScope(rowRect, () => InspectSelected()))
+using (tooltip.Zone(rowRect, "Inspect object", delay: 0.4f))
+{
+    LegacyUI.IconButton(rowRect, objectIcon, "Object", alignLeft: true);
+}
+
+// To open a menu, use the menu overload instead of an Action.
+using (new LegacyUIRightClickScope(otherRect, menu))
+{
+    LegacyUI.Label(otherRect, "Right click");
+}
+
+// Populate menu.Items with LegacyUIContextItem(text, action).
+// Use LegacyUIContextItem.Divider() for separators.
+// These calls belong after all windows and scrollviews, in the root GUI scope.
+menu.Draw();
+tooltip.Draw();
+```
+
+## Unavailable controls (disabled)
+
+`LegacyUI.DisabledScope(condition)` disables a control or group. Nested scopes never enable controls inside a disabled parent. Existing `GUI.enabled = false` code uses the same state.
+
+```csharp
+using (LegacyUI.DisabledScope(selected == null))
+{
+    if (LegacyUI.IconButton(rect, icon, "Delete", true)) DeleteSelected();
+}
+```
+
+Buttons, tabs, toggles, fields, sliders, dropdowns and counters ignore input while disabled. Backgrounds and text become darker, hover highlights stop, and button icon opacity is multiplied by `0.5`. Theme settings: `Palette.DisabledBrightness` (default `0.55`) and `Palette.DisabledIconAlpha` (`0.5`). Scopes restore the original `GUI.enabled` and preserve GUI color, including on exceptions. Nested scopes do not compound the dimming. `LegacyUIDropdown` and `LegacyUICounter` also expose `Enabled` (default `true`). Disabling a dropdown closes its popup; disabling a counter discards an unfinished edit.
+
+### Disabled windows
+
+`window.Enabled = false` (or `window.Disabled = true`) disables the window's controls, closing and dragging. Opacity fades to `Options.DisabledAlpha`, falling back to `DragAlpha` when unspecified. Windows are enabled by default. Draw a disabled parent first, then its enabled child. The parent does not consume IMGUI events needed by the child; game input blocking in its area still follows `InputBlockMode`. Restore `Enabled = true` after the child closes.

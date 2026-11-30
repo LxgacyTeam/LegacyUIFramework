@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace BigCityLegacy.UI
 {
@@ -58,7 +58,8 @@ namespace BigCityLegacy.UI
 
             if (Event.current == null || Event.current.type == EventType.Repaint)
             {
-                GUI.Box(track, GUIContent.none, LegacyUI.Styles.HorizontalSlider);
+                using (new LegacyUIDisabledVisualScope(false))
+                    GUI.Box(track, GUIContent.none, LegacyUI.Styles.HorizontalSlider);
                 LegacyUIAnimatedControls.Thumb(id, thumb, LegacyUI.Styles.HorizontalSliderThumb, LegacyUI.Textures.SliderThumbHover);
             }
 
@@ -116,7 +117,8 @@ namespace BigCityLegacy.UI
 
             if (Event.current == null || Event.current.type == EventType.Repaint)
             {
-                GUI.Box(track, GUIContent.none, LegacyUI.Styles.VerticalSlider);
+                using (new LegacyUIDisabledVisualScope(false))
+                    GUI.Box(track, GUIContent.none, LegacyUI.Styles.VerticalSlider);
                 LegacyUIAnimatedControls.Thumb(id, thumb, LegacyUI.Styles.VerticalSliderThumb, LegacyUI.Textures.SliderThumbHover);
             }
 
@@ -175,9 +177,11 @@ namespace BigCityLegacy.UI
 
             if (Event.current == null || Event.current.type == EventType.Repaint)
             {
-                GUI.Box(rect, GUIContent.none, LegacyUI.Styles.HorizontalScrollbar);
+                using (new LegacyUIDisabledVisualScope(false))
+                    GUI.Box(rect, GUIContent.none, LegacyUI.Styles.HorizontalScrollbar);
                 LegacyUIAnimatedControls.Thumb(id, thumb, LegacyUI.Styles.HorizontalScrollbarThumb, LegacyUI.Textures.SliderThumbHover);
-                LegacyUI.DrawBorder(rect);
+                using (new LegacyUIDisabledVisualScope(false))
+                    LegacyUI.DrawBorder(rect);
             }
 
             return Mathf.Clamp(value, leftValue, rightValue);
@@ -235,9 +239,11 @@ namespace BigCityLegacy.UI
 
             if (Event.current == null || Event.current.type == EventType.Repaint)
             {
-                GUI.Box(rect, GUIContent.none, LegacyUI.Styles.VerticalScrollbar);
+                using (new LegacyUIDisabledVisualScope(false))
+                    GUI.Box(rect, GUIContent.none, LegacyUI.Styles.VerticalScrollbar);
                 LegacyUIAnimatedControls.Thumb(id, thumb, LegacyUI.Styles.VerticalScrollbarThumb, LegacyUI.Textures.SliderThumbHover);
-                LegacyUI.DrawBorder(rect);
+                using (new LegacyUIDisabledVisualScope(false))
+                    LegacyUI.DrawBorder(rect);
             }
 
             return Mathf.Clamp(value, topValue, bottomValue);

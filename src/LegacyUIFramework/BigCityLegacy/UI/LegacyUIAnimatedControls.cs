@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace BigCityLegacy.UI
@@ -37,6 +37,11 @@ namespace BigCityLegacy.UI
         private static float Hover(State state, Rect rect)
         {
             LegacyUIAnimationSettings settings = LegacyUI.CurrentAnimations;
+            if (!GUI.enabled)
+            {
+                state.Hover.Reset(0f, Time.realtimeSinceStartup);
+                return 0f;
+            }
             bool hover = GUI.enabled && Event.current != null && rect.Contains(LegacyUI.MousePosition);
             return state.Hover.Sample(hover ? 1f : 0f, settings.HoverDuration, settings.Enabled, Time.realtimeSinceStartup);
         }
@@ -54,42 +59,53 @@ namespace BigCityLegacy.UI
             }
             Color textColor = Color.Lerp(style.normal.textColor, style.hover.textColor, hover);
             state.Flat.normal.textColor = state.Flat.hover.textColor = textColor;
-            if (IsRepaint)
+            using (new LegacyUIDisabledVisualScope(false))
             {
-                Texture normal = selected ? LegacyUI.Textures.Active : style.normal.background;
-                Texture over = selected ? normal : style.hover.background;
-                if (normal != null) GUI.DrawTexture(rect, normal);
-                if (over != null) DrawAlpha(rect, over, hover);
+                if (IsRepaint)
+                {
+                    Texture normal = selected ? LegacyUI.Textures.Active : style.normal.background;
+                    Texture over = selected ? normal : style.hover.background;
+                    if (normal != null) GUI.DrawTexture(rect, normal);
+                    if (over != null) DrawAlpha(rect, over, hover);
+                }
+                bool clicked = GUI.Button(rect, text ?? string.Empty, state.Flat);
+                return GUI.enabled && clicked;
             }
-            return GUI.Button(rect, text ?? string.Empty, state.Flat);
         }
 
         internal static bool Toggle(Rect rect, bool value, string label)
         {
             int id = GUIUtility.GetControlID(173720, FocusType.Passive, rect);
             State state = Get(id);
-            bool result = GUI.Button(rect, string.Empty, GUIStyle.none) ? !value : value;
+            bool clicked = GUI.Button(rect, string.Empty, GUIStyle.none);
+            bool result = GUI.enabled && clicked ? !value : value;
             LegacyUIAnimationSettings settings = LegacyUI.CurrentAnimations;
             float selected = state.Value.Sample(result ? 1f : 0f, settings.ToggleDuration, settings.Enabled, Time.realtimeSinceStartup);
             float hover = Hover(state, rect);
-            Rect box = new Rect(rect.x, rect.y + Mathf.Max(0f, (rect.height - 14f) * 0.5f), 14f, 14f);
-            if (IsRepaint)
+            using (new LegacyUIDisabledVisualScope(false))
             {
-                GUI.DrawTexture(box, LegacyUI.Textures.CheckEmpty);
-                DrawAlpha(box, LegacyUI.Textures.Active, selected);
-                DrawAlpha(box, LegacyUI.Textures.ButtonHover, hover * 0.35f);
+                Rect box = new Rect(rect.x, rect.y + Mathf.Max(0f, (rect.height - 14f) * 0.5f), 14f, 14f);
+                if (IsRepaint)
+                {
+                    GUI.DrawTexture(box, LegacyUI.Textures.CheckEmpty);
+                    DrawAlpha(box, LegacyUI.Textures.Active, selected);
+                    DrawAlpha(box, LegacyUI.Textures.ButtonHover, hover * 0.35f);
+                }
+                LegacyUI.DrawBorder(box);
+                GUI.Label(new Rect(rect.x + 20f, rect.y, Mathf.Max(0f, rect.width - 20f), rect.height), label ?? string.Empty, LegacyUI.Styles.CheckboxLabel);
+                return result;
             }
-            LegacyUI.DrawBorder(box);
-            GUI.Label(new Rect(rect.x + 20f, rect.y, Mathf.Max(0f, rect.width - 20f), rect.height), label ?? string.Empty, LegacyUI.Styles.CheckboxLabel);
-            return result;
         }
 
         internal static void Thumb(int id, Rect rect, GUIStyle style, Texture hoverTexture)
         {
             float hover = Hover(Get(id), rect);
             if (!IsRepaint) return;
-            GUI.Box(rect, GUIContent.none, style);
-            if (hoverTexture != null) DrawAlpha(rect, hoverTexture, hover);
+            using (new LegacyUIDisabledVisualScope(false))
+            {
+                GUI.Box(rect, GUIContent.none, style);
+                if (hoverTexture != null) DrawAlpha(rect, hoverTexture, hover);
+            }
         }
 
         internal static void FieldHover(Rect rect)

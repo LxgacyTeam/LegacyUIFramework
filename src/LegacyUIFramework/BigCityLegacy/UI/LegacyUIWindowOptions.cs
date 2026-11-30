@@ -1,4 +1,4 @@
-namespace BigCityLegacy.UI
+﻿namespace BigCityLegacy.UI
 {
     public sealed class LegacyUIWindowOptions
     {
@@ -15,6 +15,8 @@ namespace BigCityLegacy.UI
         public bool FadeWhileDragging = true;
         public float HeaderHeight = 38f;
         public float DragAlpha = 0.68f;
+        /// <summary>Null uses DragAlpha for a disabled window.</summary>
+        public float? DisabledAlpha;
         /// <summary>
         /// Explicit values are inherited by child panels unless overridden there.
         /// Null leaves child panels themed; only the window uses 1 with BackdropBlur enabled.

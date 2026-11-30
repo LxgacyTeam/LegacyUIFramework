@@ -416,7 +416,7 @@ map.Draw(delegate(Rect content)
 >
 > Сам `LegacyUIScrollView` при этом может содержать любое количество динамических `LegacyUI`-элементов. Ограничение относится именно к **стабильности порядка IMGUI controls, расположенных после динамически изменяющегося содержимого**.
 
-### Масштабирование IMGUI
+## Масштабирование IMGUI
 
 Масштабирование включено **по умолчанию** для всех контролов, рисуемых внутри `LegacyUIGuiScope`. Координаты `Rect`, размеры окон, `LegacyUILayout` и размеры `ScrollView` задаются **в виртуальных пикселях**, как и раньше. Библиотека применяет к их отрисовке общую матрицу `GUI.matrix`. Не умножайте `Rect` на коэффициент вручную.
 
@@ -459,7 +459,7 @@ using (LegacyUI.WithScale(1.2f, new Vector2(buttonRect.x, buttonRect.y)))
 
 Не создавайте темы или stateful-контролы в `OnGUI()`; храните их как поля компонента, иначе можно получить лишние managed-аллокации и утечки нативных ресурсов Unity.
 
-### LegacyUIDropdown
+## LegacyUIDropdown
 
 `LegacyUIDropdown` — stateful-контрол с постоянной шириной выпадающего списка (`PopupWidth`, 0 = ширина кнопки) и ограничением высоты (`MaxHeight`). Если вариантов больше, чем помещается, появляется прокрутка на базе `LegacyUIScrollView`. Выбранный индекс доступен через `SelectedIndex`, и событие `SelectionChanged` вызывается при изменении.
 
@@ -486,7 +486,7 @@ using (new LegacyUIGuiScope(-10000, uiScale))
 
 `DrawPopup()` должен отрисовываться в том же координатном пространстве, что и `Draw()`, **последним**, вне clipping-областей `GUI.BeginScrollView/GUI.BeginGroup`. Внутри scrollview можно размещать кнопку-якорь только если вручную преобразовать координаты якоря в координаты внешнего GUI; проще располагать dropdown за пределами scrollview. `HandlePopupInput()` рекомендуется вызвать в начале OnGUI, чтобы контролы позади popup не перехватывали клики. При изменении списка используйте `Items`, не создавая новый dropdown каждый кадр.
 
-### Counter
+## Counter
 
 **Простой целочисленный счётчик** без состояния:
 
@@ -707,19 +707,19 @@ window.Options.BlurTintAlpha = 0.75f;
 
 Все окна используют общую уменьшенную текстуру; по умолчанию каждая сторона уменьшена в 4 раза. Настройки провайдера: `Downsample` (1–8), `Iterations` (0–4), `Radius` (0–8). Фрагмент фона следует за окном с учётом масштаба, viewport камеры и направления Y. При изменении разрешения или камеры ресурсы пересоздаются; при отсутствии окон, отключении или уничтожении освобождаются. Без подходящей камеры/шейдера или за пределами viewport используется обычный фон темы. `BlurTintAlpha` умножает прозрачность тонировки только при наличии блюра. Контент окна остаётся чётким.
 
-### Состояние перетаскивания и ввод камеры
+## Состояние перетаскивания и ввод камеры
 
 `window.isDragging` и `window.IsDragging` — read-only имена одного состояния захваченного перетаскивания заголовка. Состояние становится true при захвате заголовка левой кнопкой и сбрасывается при отпускании левой кнопки, закрытии окна, событии Ignore, отключении `Draggable` или обнаружении отпускания за пределами GUI. Отпускание другой кнопки не завершает перетаскивание левой. Флаг не зависит от анимации DragAlpha и не остаётся true во время возврата прозрачности.
 
 `window.IsDragHandleAtScreenPoint(point)` проверяет последний отрисованный заголовок в физических пикселях экрана. Начало координат — снизу слева, как у Unity `Input.mousePosition`. Учитываются масштаб GUI/окна и область кнопки закрытия, которая исключена из захвата. Это позволяет игре исключить начальное нажатие из ввода камеры ещё до OnGUI, а через `isDragging` блокировать вращение на всём протяжении жеста. Эти проверки не создают экземпляры окон.
 
-### BCL и Example-плагин
+## BCL и Example-плагин
 
 Блюр с более прозрачной тонировкой фона используется в окнах About, Server Connection, профиля игрока, апдейтера, VinylPort и его подтверждениях. Оверлей производительности также использует общий фон. У PointTool блюр явно отключён. При недоступности провайдера сохраняется обычный фон каждого окна.
 
 Example-плагин имеет мягкую зависимость от BCL. При его наличии он получает компонент `ILegacyUIBackdrop` с объекта BCL и использует ту же текстуру захвата, без жёсткой зависимости от DLL BCL или Blur при сборке. Без BCL пример остаётся самостоятельным. В net35-примере эта интеграция также необязательна; совместимый провайдер там обычно отсутствует.
 
-### Визуальные настройки HintBoxAlt
+## Визуальные настройки HintBoxAlt
 
 `LegacyUIHintBox` — состояние HintBoxAlt с `Visible`, `IsRendered`, `Opacity`, `Rect` и `Options`. Настройки `LegacyUIHintBoxOptions`: Theme, Animations (null наследует глобальные/scoped), Backdrop, BackdropBlur, BlurTintAlpha, BackgroundAlpha, BackgroundColor, ScaleMultiplier, Padding, DrawBorder и InputBlockMode. Цвет по умолчанию берётся из HintBackgroundAlt текущей темы. При включённом блюре неявная прозрачность фона равна 1; явно заданный BackgroundAlpha либо alpha собственного BackgroundColor имеет приоритет. BlurTintAlpha умножает фон только при успешном блюре. Контент остаётся чётким, а fade действует на весь блок по реальному времени. Draw восстанавливает GUI.color, GUI.enabled, тему и масштаб.
 
@@ -740,3 +740,51 @@ if (hint.IsRendered) hint.Draw("Text");
 // A callback allows custom content inside the padding:
 hint.Draw("", area => LegacyUI.Label(area, "Custom content"));
 ```
+
+
+## ПКМ, контекстное меню, тултипы и иконки
+
+Зона ПКМ принимает прямоугольник в текущей системе GUI и произвольный Action либо экземпляр контекстного меню. Меню использует ограниченный по высоте LegacyUIScrollView. HandleInput вызывается до обычных элементов, Draw — после окон и вне клипов. Тултип задаётся зоной с настраиваемой задержкой. Сохраняй экземпляры меню и тултипа между вызовами OnGUI. IconButton размещает Texture2D по центру либо слева вместе с текстом.
+
+```csharp
+private readonly LegacyUIContextMenu menu = new LegacyUIContextMenu();
+private readonly LegacyUITooltip tooltip = new LegacyUITooltip { Delay = 0.6f };
+
+// In OnGUI, inside LegacyUIGuiScope, before drawing windows.
+menu.HandleInput();
+
+using (new LegacyUIRightClickScope(rowRect, () => InspectSelected()))
+using (tooltip.Zone(rowRect, "Inspect object", delay: 0.4f))
+{
+    LegacyUI.IconButton(rowRect, objectIcon, "Object", alignLeft: true);
+}
+
+// To open a menu, use the menu overload instead of an Action.
+using (new LegacyUIRightClickScope(otherRect, menu))
+{
+    LegacyUI.Label(otherRect, "Right click");
+}
+
+// Populate menu.Items with LegacyUIContextItem(text, action).
+// Use LegacyUIContextItem.Divider() for separators.
+// These calls belong after all windows and scrollviews, in the root GUI scope.
+menu.Draw();
+tooltip.Draw();
+```
+
+## Недоступные элементы (disabled)
+
+`LegacyUI.DisabledScope(condition)` отключает элемент или группу. Вложенная область не включает элементы, если родитель уже отключён. Состояние также поддерживает обычный `GUI.enabled = false`.
+
+```csharp
+using (LegacyUI.DisabledScope(selected == null))
+{
+    if (LegacyUI.IconButton(rect, icon, "Удалить", true)) DeleteSelected();
+}
+```
+
+Кнопки, вкладки, переключатели, поля, слайдеры, dropdown и счётчики не принимают ввод в этом состоянии. Фон и текст темнеют, hover-подсветка отключается; у иконок кнопок непрозрачность умножается на `0.5`. Параметры темы: `Palette.DisabledBrightness` (по умолчанию `0.55`) и `Palette.DisabledIconAlpha` (`0.5`). Исходные `GUI.enabled` и цвет восстанавливаются при выходе из области, в том числе при исключении. Вложенные области не усиливают затемнение. У `LegacyUIDropdown` и `LegacyUICounter` также есть `Enabled` (по умолчанию `true`). Отключение dropdown закрывает список; отключение счётчика отменяет незавершённый ввод.
+
+### Недоступное окно
+
+`window.Enabled = false` (или `window.Disabled = true`) отключает элементы, закрытие и перетаскивание всего окна. Прозрачность плавно меняется до `Options.DisabledAlpha`, а если оно не задано — до `DragAlpha`. По умолчанию окно доступно. Для дочерних окон рисуйте отключённое родительское окно первым, затем активное дочернее. Родитель не поглощает IMGUI-события, необходимые дочернему окну; блокировка игрового ввода в его области сохраняется согласно `InputBlockMode`. Восстановите `Enabled = true` после закрытия дочернего окна.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace BigCityLegacy.UI
@@ -28,6 +28,10 @@ namespace BigCityLegacy.UI
         private Rect rect;
         private Vector2 dragOffset;
         private bool dragging;
+        /// <summary>Disables all controls and dragging while fading the whole window.</summary>
+        public bool Enabled { get; set; } = true;
+        public bool Disabled { get { return !Enabled; } set { Enabled = !value; } }
+
         private int dragStartedFrame;
         private Rect physicalDragHandle;
         private bool dragHandleKnown;
@@ -85,7 +89,7 @@ namespace BigCityLegacy.UI
         private void RefreshDragState()
         {
             if (!dragging) return;
-            if (!Visible || !Options.Draggable) { dragging = false; return; }
+            if (!Visible || !Enabled || !Options.Draggable) { dragging = false; return; }
             // MouseUp can be lost when the pointer is released outside the game.
             // Do not poll on the capture frame: native input may precede IMGUI.
             if (Time.frameCount != dragStartedFrame && LegacyInput.Init() && !LegacyInput.GetMouseButton(0))
@@ -144,11 +148,12 @@ namespace BigCityLegacy.UI
             if (lastDrawFrame == -100) drawnWindows.Add(new WeakReference(this));
             lastDrawFrame = Time.frameCount;
             FixRect();
-            if (Visible) HandleDragAndClose();
+            if (Visible && Enabled) HandleDragAndClose();
+            if (!Enabled) dragging = false;
             if (lastDrawFrame == -100) drawnWindows.Add(new WeakReference(this));
             lastDrawFrame = Time.frameCount;
             FixRect();
-            dragHandleKnown = Visible && Options.Draggable && GUI.enabled;
+            dragHandleKnown = Visible && Enabled && Options.Draggable && GUI.enabled;
             if (dragHandleKnown) physicalDragHandle = LegacyUI.ToPhysicalRect(GetDragHandleRect());
             LegacyUIInputBlocker.ReportWindow(inputBlockOwnerId, LegacyUI.ToPhysicalRect(rect), Options.InputBlockMode);
 
@@ -157,10 +162,10 @@ namespace BigCityLegacy.UI
             try
             {
                 LegacyUIAnimationSettings settings = LegacyUI.CurrentAnimations;
-                float drag = dragFade.Sample(dragging && Options.FadeWhileDragging ? Mathf.Clamp01(Options.DragAlpha) : 1f,
+                float drag = dragFade.Sample(!Enabled ? Mathf.Clamp01(Options.DisabledAlpha ?? Options.DragAlpha) : dragging && Options.FadeWhileDragging ? Mathf.Clamp01(Options.DragAlpha) : 1f,
                     settings.DragDuration, settings.Enabled, Time.realtimeSinceStartup);
                 GUI.color = new Color(oldColor.r, oldColor.g, oldColor.b, oldColor.a * opacity * drag);
-                GUI.enabled = oldEnabled && Visible;
+                GUI.enabled = oldEnabled && Visible && Enabled;
                 ILegacyUIBackdrop backdrop = Options.Backdrop ?? LegacyUI.ActiveBackdrop;
                 bool blurred = Event.current != null && Event.current.type == EventType.Repaint &&
                     Options.BackdropBlur && backdrop != null && backdrop.Draw(rect);
@@ -294,7 +299,7 @@ namespace BigCityLegacy.UI
 
         private void BlockBackgroundInputIfNeeded()
         {
-            if (Options.InputBlockMode == LegacyUIInputBlockMode.None)
+            if (!Enabled || Options.InputBlockMode == LegacyUIInputBlockMode.None)
                 return;
 
             Event cur = Event.current;

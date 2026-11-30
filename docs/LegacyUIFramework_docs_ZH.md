@@ -1,4 +1,4 @@
-# LegacyUIFramework
+﻿# LegacyUIFramework
 
 `LegacyUIFramework.dll` 是一个面向 Unity Mono/BepInEx 插件的小型独立 IMGUI 库。
 它提供独有的视觉样式、用于创建可拖动窗口和常用 UI 控件的可复用辅助工具，以及处理 Unity 版本差异的兼容性工具。
@@ -415,7 +415,7 @@ map.Draw(delegate(Rect content)
 >
 > `LegacyUIScrollView` 本身可以包含任意数量的动态 `LegacyUI` 元素。这里的限制具体涉及**位于动态变化内容之后的控件，其 IMGUI 调用顺序必须保持稳定**。
 
-### IMGUI 缩放
+## IMGUI 缩放
 
 在 `LegacyUIGuiScope` 内绘制的 UI **默认启用缩放**。继续使用普通设计像素单位的 `Rect` 坐标、窗口大小、`LegacyUILayout` 和 `LegacyUIScrollView`；框架通过 `GUI.matrix` 应用缩放变换。**不要**自行将矩形坐标乘以缩放系数。
 
@@ -453,7 +453,7 @@ using (LegacyUI.WithScale(1.2f, new Vector2(buttonRect.x, buttonRect.y)))
 
 请在 `Awake` 或字段中保留持久主题和有状态控件，**不要**在 `OnGUI` 内创建它们，以避免内存分配和原生纹理泄漏。
 
-### LegacyUIDropdown
+## LegacyUIDropdown
 
 这是使用 `LegacyUIScrollView` 的有状态下拉控件：`PopupWidth` 控制展开弹出列表的宽度（0 表示与按钮同宽），`MaxHeight` 限制高度，超出的项目可以垂直滚动。通过 `SelectedIndex` 和 `SelectionChanged` 获取选择状态及变化。
 
@@ -480,7 +480,7 @@ using (new LegacyUIGuiScope(-10000, uiScale))
 
 弹出列表必须在与锚点相同的根 GUI 坐标空间中**最后绘制**，并位于带裁剪的 `GUI.BeginGroup`/`GUI.BeginScrollView` 区域之外。对于现有 ScrollView 内的下拉控件，需要将锚点坐标转换到根 GUI 坐标。如果其他交互控件可能与弹出列表重叠，应先调用 `HandlePopupInput`。在不同 IMGUI 事件之间复用同一个下拉控件实例。
 
-### Counter
+## Counter
 
 **无状态整数步进控件：**
 
@@ -700,19 +700,19 @@ window.Options.BlurTintAlpha = 0.75f;
 
 所有窗口共享一张低分辨率纹理，默认宽高各缩小四倍。可配置 `Downsample`（1–8）、`Iterations`（0–4）和 `Radius`（0–8）。窗口裁剪考虑屏幕坐标、UI 缩放、相机 viewport 和 Y 方向。更改分辨率或相机时重建资源，空闲、禁用或销毁时释放资源。没有适用相机/着色器或窗口位于 viewport 外时，使用普通主题背景。`BlurTintAlpha` 只在模糊图像可用时乘以窗口背景透明度，窗口内容保持清晰。
 
-### 拖动状态与相机输入
+## 拖动状态与相机输入
 
 `window.isDragging` 与 `window.IsDragging` 是同一个只读状态。左键捕获标题栏后为 true，松开左键、关闭窗口、收到 Ignore 事件、禁用 `Draggable` 或检测到鼠标在 GUI 外松开时恢复 false。松开其他鼠标键不会取消左键拖动。此状态与 DragAlpha 动画独立，透明度恢复期间不会保持 true。
 
 `window.IsDragHandleAtScreenPoint(point)` 使用最近绘制的标题栏区域进行命中检测，输入为实际屏幕像素坐标，原点与 Unity `Input.mousePosition` 一样位于左下角。它考虑 GUI/窗口缩放并排除关闭按钮。宿主可在 OnGUI 捕获拖动之前排除初始按下，再通过 `isDragging` 在整个拖动期间阻止相机旋转。查询不会创建窗口实例。
 
-### BCL 与示例插件
+## BCL 与示例插件
 
 BCL 的 About、Server Connection、玩家档案、更新器、VinylPort 及其确认窗口使用模糊背景和更透明的底色；性能叠加层也共享该背景。PointTool 明确禁用模糊。提供者不可用时保留普通背景。
 
 Example 插件对 BCL 使用软依赖。检测到 BCL 时，从其对象获取 `ILegacyUIBackdrop` 组件，共享同一个捕获纹理，无需在编译时直接引用 BCL 或 Blur DLL。没有 BCL 时仍可独立运行。net35 示例也保留此可选集成，但通常不存在兼容的提供者。
 
-### HintBoxAlt 视觉选项
+## HintBoxAlt 视觉选项
 
 `LegacyUIHintBox` 提供持续保存的 Visible、IsRendered、Opacity、Rect、Options 状态。LegacyUIHintBoxOptions 包含 Theme、Animations（null 继承作用域/全局）、Backdrop、BackdropBlur、BlurTintAlpha、BackgroundAlpha、BackgroundColor、ScaleMultiplier、Padding、DrawBorder、InputBlockMode。默认颜色来自主题 HintBackgroundAlt；启用模糊时隐式 alpha 为 1，显式 BackgroundAlpha 或自定义 BackgroundColor 的 alpha 优先。BlurTintAlpha 仅在成功绘制模糊时作用于背景。内容保持清晰，fade 使用真实时间作用于整体，绘制后恢复 GUI 颜色、启用状态、主题与缩放。
 
@@ -733,3 +733,51 @@ if (hint.IsRendered) hint.Draw("Text");
 // A callback allows custom content inside the padding:
 hint.Draw("", area => LegacyUI.Label(area, "Custom content"));
 ```
+
+
+## 右键、上下文菜单、提示和图标
+
+右键作用域接受当前 GUI 坐标中的矩形，以及 Action 或上下文菜单。菜单使用限制高度的 LegacyUIScrollView。在普通控件之前调用 HandleInput，在所有窗口和滚动区域之后调用 Draw。提示区域支持单独设置延迟。菜单和提示实例应在多次 OnGUI 调用之间保留。IconButton 可以居中显示 Texture2D，也可以在文字左侧显示图标。
+
+```csharp
+private readonly LegacyUIContextMenu menu = new LegacyUIContextMenu();
+private readonly LegacyUITooltip tooltip = new LegacyUITooltip { Delay = 0.6f };
+
+// In OnGUI, inside LegacyUIGuiScope, before drawing windows.
+menu.HandleInput();
+
+using (new LegacyUIRightClickScope(rowRect, () => InspectSelected()))
+using (tooltip.Zone(rowRect, "Inspect object", delay: 0.4f))
+{
+    LegacyUI.IconButton(rowRect, objectIcon, "Object", alignLeft: true);
+}
+
+// To open a menu, use the menu overload instead of an Action.
+using (new LegacyUIRightClickScope(otherRect, menu))
+{
+    LegacyUI.Label(otherRect, "Right click");
+}
+
+// Populate menu.Items with LegacyUIContextItem(text, action).
+// Use LegacyUIContextItem.Divider() for separators.
+// These calls belong after all windows and scrollviews, in the root GUI scope.
+menu.Draw();
+tooltip.Draw();
+```
+
+## 不可用控件（disabled）
+
+`LegacyUI.DisabledScope(condition)` 用于禁用单个控件或一组控件。嵌套作用域不会重新启用已被父级禁用的控件。现有的 `GUI.enabled = false` 代码也使用相同状态。
+
+```csharp
+using (LegacyUI.DisabledScope(selected == null))
+{
+    if (LegacyUI.IconButton(rect, icon, "删除", true)) DeleteSelected();
+}
+```
+
+禁用时，按钮、选项卡、开关、输入框、滑块、下拉菜单和计数器不接受输入。背景和文字变暗，悬停高亮关闭，按钮图标的不透明度乘以 `0.5`。主题参数为 `Palette.DisabledBrightness`（默认 `0.55`）和 `Palette.DisabledIconAlpha`（默认 `0.5`）。退出作用域时会恢复原来的 `GUI.enabled`，并保留原有 GUI 颜色，即使发生异常也如此。嵌套作用域不会叠加变暗效果。`LegacyUIDropdown` 和 `LegacyUICounter` 还提供 `Enabled` 属性（默认 `true`）。禁用下拉菜单会关闭其弹出列表；禁用计数器会取消尚未提交的输入。
+
+### 不可交互的窗口
+
+`window.Enabled = false`（或 `window.Disabled = true`）禁用整个窗口的控件、关闭按钮与拖动。透明度平滑变为 `Options.DisabledAlpha`，未指定时使用 `DragAlpha`。窗口默认可用。先绘制不可交互的父窗口，再绘制可交互的子窗口。父窗口不吞掉子窗口所需的 IMGUI 事件；对游戏输入的阻挡仍由 `InputBlockMode` 决定。子窗口关闭后恢复 `Enabled = true`。
