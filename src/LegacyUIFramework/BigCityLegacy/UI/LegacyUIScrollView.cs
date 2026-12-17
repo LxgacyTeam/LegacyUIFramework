@@ -133,7 +133,8 @@ namespace BigCityLegacy.UI
                 activeTracker = currentTracker;
                 Vector2 previousClipOffset = LegacyUI.ScrollClipOffset;
                 Vector2 parentClipOffset = LegacyUI.ScrollClipDepth > 0 ? previousClipOffset :
-                    GUIUtility.GUIToScreenPoint(Vector2.zero) - LegacyUI.GuiScreenOrigin;
+                    GUIUtility.GUIToScreenPoint(Vector2.zero) - LegacyUI.GuiScreenOrigin -
+                    (Vector2)GUI.matrix.MultiplyPoint3x4(Vector2.zero);
                 ScrollPosition = GUI.BeginScrollView(
                     clientRect,
                     ScrollPosition,

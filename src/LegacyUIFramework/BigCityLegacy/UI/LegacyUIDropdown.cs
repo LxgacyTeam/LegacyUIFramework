@@ -79,15 +79,12 @@ namespace BigCityLegacy.UI
 
         private int DrawControl(Rect rect)
         {
-            Vector2 origin = LegacyUI.GuiScreenOrigin;
-            // Unity's screen conversion inside a scroll clip includes platform-dependent offsets.
-            // Use the scroll view's logical origin before applying the active UI scale.
-            Vector2 root = LegacyUI.ScrollClipDepth > 0 ? rect.position + LegacyUI.ScrollClipOffset : GUIUtility.GUIToScreenPoint(rect.position) - origin;
-            Vector2 physical = GUI.matrix.MultiplyPoint3x4(root);
-            anchorRect = new Rect(physical.x / LegacyUI.Scale, physical.y / LegacyUI.Scale, rect.width, rect.height);
-            anchorKnown = true;
-            anchorMatrix = Matrix4x4.Scale(new Vector3(LegacyUI.Scale, LegacyUI.Scale, 1f));
             anchorScale = LegacyUI.ActiveScale;
+            Vector2 min = AnchorPoint(rect.min);
+            Vector2 max = AnchorPoint(rect.max);
+            anchorRect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            anchorKnown = true;
+            anchorMatrix = Matrix4x4.Scale(new Vector3(anchorScale, anchorScale, 1f));
             anchorAnimations = LegacyUI.CurrentAnimations;
             anchorAlpha = GUI.color.a;
             anchorEnabled = GUI.enabled;
@@ -111,25 +108,29 @@ namespace BigCityLegacy.UI
         /// </summary>
         public void HandlePopupInput()
         {
-            if (!Enabled || !IsOpen || !anchorEnabled || !anchorKnown || Items == null) return;
+            if (!Enabled || !IsOpen || !anchorEnabled || !anchorKnown || Items == null || Items.Count == 0) return;
             Event e = Event.current;
             if (e == null) return;
+            if (HandleInput(e.type, e.button, e.keyCode, ToPopupCoordinates(e.mousePosition), e.delta.y))
+                e.Use();
+        }
+
+        private bool HandleInput(EventType type, int button, KeyCode key, Vector2 mouse, float wheelDelta)
+        {
             Rect popup = GetPopupRect();
-            Vector2 mouse = (Vector2)GUI.matrix.MultiplyPoint3x4(e.mousePosition) / Mathf.Max(0.001f, anchorScale);
-            if (e.type == EventType.MouseDown && e.button == 0)
+            if (type == EventType.MouseDown && button == 0)
             {
                 if (anchorRect.Contains(mouse))
                 {
                     scrollbarDragging = false;
                     IsOpen = false;
-                    e.Use();
-                    return;
+                    return true;
                 }
                 if (!popup.Contains(mouse))
                 {
                     scrollbarDragging = false;
                     IsOpen = false;
-                    return; // Do not swallow an intentional click outside the popup.
+                    return false;
                 }
                 float localY = mouse.y - popup.y + list.ScrollPosition.y;
                 int index = Mathf.FloorToInt(localY / Mathf.Max(1f, ItemHeight));
@@ -138,39 +139,54 @@ namespace BigCityLegacy.UI
                 {
                     scrollbarDragging = true;
                     ScrollToPointer(popup, mouse.y);
-                    e.Use();
-                    return;
+                    return true;
                 }
                 if (index >= 0 && index < Items.Count)
                 {
                     SetSelectedIndex(index);
                     IsOpen = false;
-                    e.Use();
+                    return true;
                 }
             }
-            else if (e.type == EventType.MouseDrag && scrollbarDragging)
+            else if (type == EventType.MouseDrag && scrollbarDragging)
             {
                 ScrollToPointer(popup, mouse.y);
-                e.Use();
+                return true;
             }
-            else if (e.type == EventType.MouseUp && scrollbarDragging)
+            else if (type == EventType.MouseUp && scrollbarDragging)
             {
                 scrollbarDragging = false;
-                e.Use();
+                return true;
             }
-            else if (e.type == EventType.ScrollWheel && popup.Contains(mouse))
+            else if (type == EventType.ScrollWheel && popup.Contains(mouse))
             {
                 float maxScroll = Mathf.Max(0f, Items.Count * ItemHeight - popup.height);
                 Vector2 scroll = list.ScrollPosition;
-                scroll.y = Mathf.Clamp(scroll.y + e.delta.y * ItemHeight, 0f, maxScroll);
+                scroll.y = Mathf.Clamp(scroll.y + wheelDelta * ItemHeight, 0f, maxScroll);
                 list.ScrollPosition = scroll;
-                e.Use();
+                return true;
             }
-            else if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
+            else if (type == EventType.KeyDown && key == KeyCode.Escape)
             {
+                scrollbarDragging = false;
                 IsOpen = false;
-                e.Use();
+                return true;
             }
+            return false;
+        }
+
+        private Vector2 ToPopupCoordinates(Vector2 point)
+        {
+            return (GUIUtility.GUIToScreenPoint(point) - LegacyUI.GuiScreenOrigin) / Mathf.Max(0.001f, anchorScale);
+        }
+
+        private Vector2 AnchorPoint(Vector2 point)
+        {
+            // Unity scales the point passed to GUIToScreenPoint, but scroll clips
+            // contribute an unscaled offset. Apply the matrix once to their sum.
+            if (LegacyUI.ScrollClipDepth == 0) return ToPopupCoordinates(point);
+            return (Vector2)GUI.matrix.MultiplyPoint3x4(point + LegacyUI.ScrollClipOffset) /
+                Mathf.Max(0.001f, anchorScale);
         }
 
         /// <summary>Draw after other controls; do not call inside GUI.BeginScrollView.</summary>
