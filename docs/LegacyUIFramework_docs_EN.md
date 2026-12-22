@@ -363,6 +363,20 @@ Call `UseAutoContentSize()` to return to dynamic sizing and `ResetScroll()` to j
 
 The `LegacyUIScrollView` background uses `Mathf.Clamp01(alpha) * 0.75f`, reducing the base opacity by 25%. It resolves its own `BackgroundAlpha` first, then the containing window's explicitly configured `BackgroundAlpha`, otherwise `WindowBackground.a` from the ScrollView's current theme. For example, `0.8f` produces `0.6f`, and a theme value of `0.85f` produces `0.6375f`. This multiplier affects only the ScrollView background, not its content, border or scrollbars; settings and palette remain unchanged.
 
+### Virtualized lists
+
+For a long read-only list, call `DrawVisibleRows(rowCount, rowHeight, drawRow, rowSpacing)`. It sizes the canvas for the entire list, including padding and spacing between rows, and passes each visible row rectangle and its zero-based index to the callback.
+
+```csharp
+scrollView.ShowHorizontalScrollbar = false;
+scrollView.DrawVisibleRows(messages.Count, 18f, (row, index) =>
+    LegacyUI.Label(row, messages[index]), rowSpacing: 2f);
+```
+
+For rows of varying height or a horizontally scrollable canvas, assign the full `ContentRect` and call `DrawVisible((content, viewport) => ...)`. The callback receives the padded content area and the viewport in content coordinates. For example, binary-search cached row positions for the first row whose bottom is below `viewport.yMin`, then draw until the next row starts at or after `viewport.yMax`.
+
+These two methods invoke their drawing callbacks only during `Repaint`. Use `Draw` for buttons, text input, and other controls that handle IMGUI input events.
+
 > [!WARNING]
 > **Warning — declaration order of IMGUI elements near a ScrollView**
 >

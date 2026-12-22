@@ -360,6 +360,20 @@ map.Draw(delegate(Rect content)
 
 `LegacyUIScrollView` 背景使用 `Mathf.Clamp01(alpha) * 0.75f`，即将基础不透明度降低 25%。优先使用 ScrollView 自己的 `BackgroundAlpha`，其次使用所在窗口显式设置的 `BackgroundAlpha`，否则使用 ScrollView 当前主题的 `WindowBackground.a`。例如，`0.8f` 得到 `0.6f`，主题值 `0.85f` 得到 `0.6375f`。该乘数仅影响 ScrollView 背景，不影响内容、边框或滚动条；设置和调色板保持不变。
 
+### 虚拟列表
+
+对于较长的只读列表，请调用 `DrawVisibleRows(rowCount, rowHeight, drawRow, rowSpacing)`。该方法会为整个列表计算画布大小（含内边距和行间距），并将每个可见行的矩形和从零开始的索引传入回调。
+
+```csharp
+scrollView.ShowHorizontalScrollbar = false;
+scrollView.DrawVisibleRows(messages.Count, 18f, (row, index) =>
+    LegacyUI.Label(row, messages[index]), rowSpacing: 2f);
+```
+
+如果行高不同或需要横向滚动，请设置完整的 `ContentRect`，并调用 `DrawVisible((content, viewport) => ...)`。回调接收扣除内边距后的内容区域，以及内容坐标中的视口。例如，可在缓存的行位置中用二分查找找到下边缘超过 `viewport.yMin` 的第一行，然后绘制到下一行的起始位置达到 `viewport.yMax` 为止。
+
+这两个方法仅在 `Repaint` 时调用绘制回调。按钮、文本框等需要处理 IMGUI 输入事件的控件请使用 `Draw`。
+
 > [!WARNING]
 > **注意：ScrollView 附近 IMGUI 元素的调用顺序**
 >

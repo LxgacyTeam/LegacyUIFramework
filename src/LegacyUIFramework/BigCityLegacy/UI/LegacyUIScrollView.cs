@@ -100,11 +100,55 @@ namespace BigCityLegacy.UI
         {
             using (LegacyUI.WithTheme(Theme))
             {
-                DrawInternal(drawContent);
+                DrawInternal(drawContent, null);
             }
         }
 
-        private void DrawInternal(Action<Rect> drawContent)
+        /// <summary>
+        /// Draws read-only content on Repaint. The callback receives the padded content area
+        /// and the scroll view's viewport in the same coordinates. Set ContentRect to the full canvas first.
+        /// </summary>
+        public void DrawVisible(Action<Rect, Rect> drawContent)
+        {
+            if (drawContent == null)
+                throw new ArgumentNullException("drawContent");
+            if (AutoContentSize)
+                throw new InvalidOperationException("Set ContentRect to the full canvas before drawing virtual content.");
+
+            using (LegacyUI.WithTheme(Theme))
+            {
+                DrawInternal(null, drawContent);
+            }
+        }
+
+        /// <summary>
+        /// Sizes the canvas for a vertical list and draws only the visible fixed-height read-only rows on Repaint.
+        /// Row indices start at zero. Spacing is inserted between adjacent rows.
+        /// </summary>
+        public void DrawVisibleRows(int rowCount, float rowHeight, Action<Rect, int> drawRow, float rowSpacing = 0f)
+        {
+            if (rowCount < 0)
+                throw new ArgumentOutOfRangeException("rowCount");
+            if (rowHeight <= 0f || float.IsNaN(rowHeight) || float.IsInfinity(rowHeight))
+                throw new ArgumentOutOfRangeException("rowHeight");
+            if (rowSpacing < 0f || float.IsNaN(rowSpacing) || float.IsInfinity(rowSpacing))
+                throw new ArgumentOutOfRangeException("rowSpacing");
+            if (drawRow == null)
+                throw new ArgumentNullException("drawRow");
+
+            float stride = rowHeight + rowSpacing;
+            float height = rowCount == 0 ? 0f : rowHeight + (rowCount - 1) * stride;
+            ContentRect = new Rect(0f, 0f, GetClientRect().width, height + Mathf.Max(0f, Padding) * 2f);
+            DrawVisible(delegate (Rect area, Rect visible)
+            {
+                int first = Mathf.Max(0, Mathf.FloorToInt((visible.yMin - area.y - rowHeight) / stride) + 1);
+                int end = Mathf.Min(rowCount, Mathf.CeilToInt((visible.yMax - area.y) / stride));
+                for (int i = first; i < end; i++)
+                    drawRow(new Rect(area.x, area.y + i * stride, area.width, rowHeight), i);
+            });
+        }
+
+        private void DrawInternal(Action<Rect> drawContent, Action<Rect, Rect> drawVisibleContent)
         {
             LegacyUI.EnsureInitialized();
 
@@ -150,6 +194,15 @@ namespace BigCityLegacy.UI
                 {
                     if (drawContent != null)
                         drawContent(GetContentArea(clientRect));
+                    else if (drawVisibleContent != null && Event.current.type == EventType.Repaint)
+                    {
+                        // IMGUI rounds the scroll clip translation to whole layout units.
+                        var visible = new Rect(
+                            Mathf.Round(contentRect.x + ScrollPosition.x),
+                            Mathf.Round(contentRect.y + ScrollPosition.y),
+                            clientRect.width, clientRect.height);
+                        drawVisibleContent(GetContentArea(clientRect), visible);
+                    }
                 }
                 finally
                 {
